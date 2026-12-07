@@ -6,6 +6,10 @@ import { api } from '@/shared/lib/api';
 import Popup from '@/shared/ui/Popup';
 import { isSubscribed, pushSupported, subscribe, unsubscribe } from './push';
 
+// The server is only awake in the evening, so these are the times it can keep.
+const TIMES = ['19:00', '19:15', '19:30', '19:45', '20:00', '20:15', '20:30', '20:45', '21:00'];
+const DEFAULT_TIME = '21:00';
+
 function Note({ children }) {
   return <p className="rounded-2xl bg-[#fff6e5] p-3 text-sm">{children}</p>;
 }
@@ -15,7 +19,7 @@ export default function ReminderModal({ open, onClose }) {
   const [status, setStatus] = useState(null);
   const [supported, setSupported] = useState(true);
   const [on, setOn] = useState(false);
-  const [time, setTime] = useState('21:00');
+  const [time, setTime] = useState(DEFAULT_TIME);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -28,7 +32,7 @@ export default function ReminderModal({ open, onClose }) {
         const can = pushSupported();
         setSupported(can);
         setStatus(next);
-        setTime(next.time);
+        setTime(TIMES.includes(next.time) ? next.time : DEFAULT_TIME);
         setOn(next.enabled && can && (await isSubscribed()));
       } catch (cause) {
         setError(cause.message);
@@ -82,14 +86,17 @@ export default function ReminderModal({ open, onClose }) {
           <>
             <label className="flex items-center justify-between gap-3">
               <span className="font-extrabold">Giờ nhắc</span>
-              <input
-                type="time"
+              <select
                 value={time}
                 onChange={(event) => setTime(event.target.value)}
                 className="min-h-12 rounded-full bg-[#faf3f6] px-4 text-base font-bold"
-              />
+              >
+                {TIMES.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
             </label>
-            <button type="button" className="btn btn-primary" disabled={busy || !time} onClick={save}>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={save}>
               <BellRing className="size-5" />
               {on ? 'Lưu giờ mới' : 'Bật nhắc nhở'}
             </button>
@@ -119,7 +126,7 @@ export default function ReminderModal({ open, onClose }) {
           </p>
         )}
         <p className="text-xs text-muted">
-          Thông báo chỉ ghi một lời gọi của mèo, không có từ ngữ riêng tư. Giờ tính theo giờ Việt Nam.
+          Thông báo chỉ ghi một lời gọi của mèo, không có từ ngữ riêng tư. Chọn được từ 19:00 đến 21:00, giờ Việt Nam.
         </p>
       </div>
     </Popup>

@@ -61,6 +61,22 @@ func TestScheduleCatchesUpAfterARestart(t *testing.T) {
 	}
 }
 
+// Refused times never reach the database (there is none here).
+func TestOnlyEveningTimes(t *testing.T) {
+	s := NewService(nil, Config{PublicKey: "p", PrivateKey: "k", Subject: "https://example.test", Location: time.UTC})
+	for _, at := range []string{"18:59", "21:01", "07:00", "9:00", "", "abc"} {
+		if err := s.Save(t.Context(), "u", at, Subscription{}); err != ErrInvalidTime {
+			t.Errorf("%q: %v", at, err)
+		}
+	}
+	for _, at := range []string{"19:00", "20:30", "21:00"} {
+		// An empty subscription is the next thing to be checked.
+		if err := s.Save(t.Context(), "u", at, Subscription{}); err != ErrInvalidEndpoint {
+			t.Errorf("%q: %v", at, err)
+		}
+	}
+}
+
 func TestDueWindow(t *testing.T) {
 	at := func(hour, minute int) time.Time { return time.Date(2026, 12, 7, hour, minute, 0, 0, time.UTC) }
 	if from, to := window(at(21, 30)); from != "19:30" || to != "21:30" {

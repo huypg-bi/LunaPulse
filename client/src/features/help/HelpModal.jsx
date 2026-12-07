@@ -27,7 +27,7 @@ const SECTIONS = [
     points: [
       'Bấm “Lịch” rồi chạm một ngày để thêm, sửa hoặc xóa ghi nhận.',
       'Bấm nút bút chì trong “Nhật ký mùa dâu” để sửa ngày hoặc xóa mùa dâu bấm nhầm.',
-      'Bấm nút chuông để mèo nhắc check-in buổi tối. Trên iPhone cần thêm app ra màn hình chính trước.',
+      'Bấm nút chuông để mèo nhắc check-in buổi tối (từ 19:00 đến 21:00). Trên iPhone cần thêm app ra màn hình chính trước.',
       'Sau khi hết mùa dâu, thẻ tổng kết hiện trong 5 ngày; xem lại bằng nút biểu đồ trong nhật ký.',
     ],
   },

@@ -36,6 +36,7 @@ import ReviewCard from '@/features/review/ReviewCard';
 import ReviewModal from '@/features/review/ReviewModal';
 import { api } from '@/shared/lib/api';
 import { longDate, shortDate } from '@/shared/lib/date';
+import Loading from '@/shared/ui/Loading';
 import FertilityCard from './FertilityCard';
 import PredictionCard from './PredictionCard';
 import { useDashboard } from './useDashboard';
@@ -84,7 +85,7 @@ export default function DashboardScreen() {
             </button>
           </>
         ) : (
-          <p className="font-bold text-muted">Đang tải LunaPulse…</p>
+          <Loading />
         )}
       </main>
     );

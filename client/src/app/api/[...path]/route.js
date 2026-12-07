@@ -2,6 +2,11 @@
 // so the API address (e.g. http://server:8080 inside Docker) stays private.
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 90;
+
+// A free host sleeps when idle and takes up to about a minute to wake.
+const WAKE_MS = 75_000;
+const RETRY_MS = 3_000;
 
 const SESSION_COOKIE = 'lunapulse_session';
 
@@ -36,14 +41,22 @@ async function proxy(request, { params }) {
   }
 
   let response;
+  const deadline = Date.now() + WAKE_MS;
   try {
-    const upstream = await fetch(url, {
-      method: request.method,
-      headers,
-      body,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(25_000),
-    });
+    let upstream;
+    for (;;) {
+      upstream = await fetch(url, {
+        method: request.method,
+        headers,
+        body,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(Math.max(deadline - Date.now(), 1)),
+      });
+      // The API never answers with HTML: that is the host's "waking up" page.
+      if (!upstream.headers.get('content-type')?.startsWith('text/html')) break;
+      if (Date.now() + RETRY_MS >= deadline) return fail(503, 'Máy chủ đang thức dậy, đợi một chút rồi thử lại nhé.');
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
     response = new Response(await upstream.text(), {
       status: upstream.status,
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },

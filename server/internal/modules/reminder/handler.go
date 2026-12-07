@@ -44,7 +44,7 @@ func respond(w http.ResponseWriter, req *http.Request, out any, err error) {
 	case errors.Is(err, ErrDisabled):
 		httpx.Error(w, http.StatusServiceUnavailable, "reminder_off", "Máy chủ chưa bật tính năng nhắc nhở.")
 	case errors.Is(err, ErrInvalidTime):
-		httpx.Error(w, http.StatusBadRequest, "invalid_request", "Giờ nhắc không hợp lệ.")
+		httpx.Error(w, http.StatusBadRequest, "invalid_request", "Giờ nhắc chỉ nhận từ 19:00 đến 21:00.")
 	case errors.Is(err, ErrInvalidEndpoint):
 		httpx.Error(w, http.StatusBadRequest, "invalid_request", "Trình duyệt này chưa được hỗ trợ nhắc nhở.")
 	case errors.Is(err, ErrNotFound):

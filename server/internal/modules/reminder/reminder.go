@@ -23,6 +23,10 @@ import (
 
 const (
 	DefaultTime = "21:00"
+	// The free host is only kept awake in the evening, so no other time could
+	// be delivered. Change these together with the keep-awake cron job.
+	earliestTime = "19:00"
+	latestTime   = "21:00"
 	// A reminder older than this is stale (e.g. the server was down) and skipped.
 	maxLateness = 2 * time.Hour
 	ttlSeconds  = 2 * 60 * 60
@@ -36,7 +40,7 @@ var message = struct {
 
 var (
 	ErrDisabled        = errors.New("push reminders are not configured")
-	ErrInvalidTime     = errors.New("time must be HH:MM")
+	ErrInvalidTime     = errors.New("time must be HH:MM in the evening window")
 	ErrInvalidEndpoint = errors.New("not a known push service")
 	ErrNotFound        = errors.New("no reminder")
 	errGone            = errors.New("subscription is gone")
@@ -148,7 +152,7 @@ func (s *Service) Save(ctx context.Context, userID, at string, sub Subscription)
 		return ErrDisabled
 	}
 	clock, err := time.Parse("15:04", at)
-	if err != nil {
+	if err != nil || clock.Format("15:04") < earliestTime || clock.Format("15:04") > latestTime {
 		return ErrInvalidTime
 	}
 	if err := sub.validate(); err != nil {

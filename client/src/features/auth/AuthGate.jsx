@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, SESSION_EVENT } from '@/shared/lib/api';
+import Loading from '@/shared/ui/Loading';
 import CreatePinScreen from './CreatePinScreen';
 import LockScreen from './LockScreen';
 
@@ -60,7 +61,11 @@ export default function AuthGate({ children }) {
   }, []);
 
   if (view === 'loading') {
-    return <p className="grid min-h-dvh place-content-center font-bold text-muted">Đang tải LunaPulse…</p>;
+    return (
+      <div className="grid min-h-dvh place-content-center p-6">
+        <Loading />
+      </div>
+    );
   }
   if (view === 'error') {
     return (

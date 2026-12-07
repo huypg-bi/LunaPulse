@@ -16,7 +16,7 @@
 
 **Nhắc nhở và cài như ứng dụng**
 - Thêm ra màn hình chính điện thoại và mở toàn màn hình (PWA).
-- Nhắc check-in buổi tối bằng thông báo đẩy, nội dung kín đáo.
+- Nhắc check-in buổi tối bằng thông báo đẩy (chọn giờ từ 19:00 đến 21:00), nội dung kín đáo.
 
 **Dự đoán**
 - Ngày hành kinh dự kiến kèm biên độ ± và độ tin cậy.
