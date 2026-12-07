@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS health_alerts;
+DROP TABLE IF EXISTS predictions;
+DROP TABLE IF EXISTS daily_logs;
+DROP TABLE IF EXISTS cycles;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS schema_migrations;

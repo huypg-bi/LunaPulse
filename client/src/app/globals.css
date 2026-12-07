@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fffdf9;
+  --color-blush: #f8bbd0;
+  --color-coral: #ff8a80;
+  --color-lavender: #d1c4e9;
+  --color-ink: #4a3b47;
+  --color-muted: #857580;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 24px;
+  --shadow-clay:
+    0 10px 30px -12px rgb(196 128 140 / 0.35), 0 2px 6px rgb(196 128 140 / 0.08),
+    inset 0 -3px 6px rgb(248 187 208 / 0.18);
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer components {
+  .card {
+    background: #fff;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-clay);
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 48px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0 1.25rem;
+    font-weight: 800;
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { cursor: default; opacity: 0.55; }
+  .btn-primary {
+    background: var(--color-coral);
+    color: #3d1512;
+    box-shadow: 0 8px 20px -8px rgb(255 138 128 / 0.8), inset 0 -3px 0 rgb(0 0 0 / 0.08);
+  }
+  .btn-soft { background: #fde8ef; color: var(--color-ink); }
+  .btn-ghost { background: transparent; color: var(--color-muted); }
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #9575cd;
+  outline-offset: 2px;
+}
+
+/* The mascot fills its card, so an outer ring would be cut off into a stray line. */
+.mascot-hit[role="button"]:focus-visible {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  outline-offset: -3px;
+}
+
+/* Avoid a lone word dropping to its own line. */
+h1, h2, h3, legend, .bubble { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* Screens are laid out to fit; anything taller still scrolls, just without a bar. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* Only the printable summary reaches paper. */
+.print-root { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; overflow: visible !important; }
+  body > *:not(.print-root) { display: none !important; }
+  .print-root { display: block; color: #000; }
+}

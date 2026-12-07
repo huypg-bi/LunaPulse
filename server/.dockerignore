@@ -1,0 +1,7 @@
+.env
+.env.*
+bin
+*.exe
+Dockerfile
+.dockerignore
+docker-compose.yml

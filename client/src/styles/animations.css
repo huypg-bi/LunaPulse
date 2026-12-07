@@ -1,0 +1,85 @@
+/* Motion lives here, separate from Tailwind utilities. */
+
+/* Popups: native <dialog>, bottom sheet or centered card. */
+.popup {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  width: min(100% - 32px, 440px);
+  max-width: none;
+  max-height: min(90dvh, 760px);
+  overflow: visible;
+}
+.popup[open] { display: flex; flex-direction: column; animation: popup-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.popup::backdrop {
+  background: rgb(74 59 71 / 0.4);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s ease;
+}
+.popup[data-closing] { animation: popup-out 0.2s ease forwards; }
+.popup[data-closing]::backdrop { animation: fade-out 0.2s ease forwards; }
+.popup-wide { width: min(100% - 24px, 640px); }
+
+.popup-sheet {
+  width: 100%;
+  max-height: 92dvh;
+  margin: auto auto 0;
+}
+.popup-sheet[open] { animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.popup-sheet[data-closing] { animation: sheet-out 0.2s ease-in forwards; }
+
+@media (min-width: 640px) {
+  .popup-sheet { width: 560px; margin: auto; max-height: min(88dvh, 780px); }
+  .popup-sheet[open] { animation-name: popup-in; }
+  .popup-sheet[data-closing] { animation-name: popup-out; }
+}
+
+html:has(dialog[open]) { overflow: hidden; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes popup-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } }
+@keyframes popup-out { to { opacity: 0; transform: translateY(10px) scale(0.96); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+
+/* Speech bubble and toast. */
+.bubble { animation: bubble-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.85); } }
+
+.toast { animation: toast-in 0.25s ease; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } }
+
+/* Mascot without WebGL. */
+.mascot-breathe { animation: breathe 4s ease-in-out infinite; transform-origin: 50% 90%; }
+.mascot-tap { animation: tap-bounce 0.5s ease; }
+@keyframes breathe {
+  50% { transform: translateY(-6px) scale(1.012, 1.02); }
+}
+@keyframes tap-bounce {
+  30% { transform: scale(1.1, 0.9); }
+  60% { transform: scale(0.95, 1.07) translateY(-10px); }
+}
+
+/* Wrong PIN. */
+.pin-shake { animation: pin-shake 0.4s ease; }
+@keyframes pin-shake {
+  20%, 60% { transform: translateX(-10px); }
+  40%, 80% { transform: translateX(10px); }
+}
+
+.skeleton {animation: pulse-soft 1.4s ease-in-out infinite; background: #fbeef2; }
+@keyframes pulse-soft { 50% { opacity: 0.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

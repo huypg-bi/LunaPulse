@@ -1,0 +1,49 @@
+name: lunapulse
+
+# Backend only (database + API). Run from this folder:
+#
+#   docker compose up -d --build
+#
+# Settings are read from ./.env (see .env.example); all of them are optional.
+# Both ports are bound to 127.0.0.1, so only this machine can reach them.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lunapulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lunapulse}
+      POSTGRES_DB: ${POSTGRES_DB:-lunapulse}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # -h forces TCP: the temporary server used during first-time setup must not count.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # For `go run` on this machine.
+    ports:
+      - "127.0.0.1:5433:5432"
+    restart: unless-stopped
+
+  server:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # DATABASE_URL in .env is for `go run` (it points at 127.0.0.1), so the
+      # container uses the db service unless DOCKER_DATABASE_URL says otherwise.
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgres://${POSTGRES_USER:-lunapulse}:${POSTGRES_PASSWORD:-lunapulse}@db:5432/${POSTGRES_DB:-lunapulse}?sslmode=disable}
+      APP_TIMEZONE: ${APP_TIMEZONE:-}
+      API_ACCESS_TOKEN: ${API_ACCESS_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_URL: ${GEMINI_API_URL:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
