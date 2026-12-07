@@ -164,6 +164,7 @@ type Dashboard struct {
 	OngoingPeriod *cycle.Cycle      `json:"ongoing_period"`
 	NeedsEndDate  bool              `json:"period_needs_end_date"`
 	RecentPeriods []cycle.Cycle     `json:"recent_periods"` // newest first
+	PeriodCount   int               `json:"period_count"`
 	TodayLog      *dailylog.Log     `json:"today_log"`
 	Prediction    prediction.Result `json:"prediction"`
 	Alerts        []triage.Alert    `json:"alerts"`
@@ -202,6 +203,7 @@ func (s *Service) Dashboard(ctx context.Context, userID string) (Dashboard, erro
 		OngoingPeriod: snap.ongoing(),
 		NeedsEndDate:  snap.needsEnd(),
 		RecentPeriods: recent,
+		PeriodCount:   len(snap.cycles),
 		TodayLog:      snap.logOn(snap.today),
 		Prediction:    p,
 		Alerts:        alerts,
@@ -265,7 +267,8 @@ func (s *Service) SaveCheckin(ctx context.Context, userID string, entry dailylog
 		Alerts:             alerts,
 		IsRedFlag:          triage.AnyRedFlag(alerts),
 	}
-	if res.HasSymptoms {
+	// Care advice is about how the user feels now, not on a day being corrected.
+	if res.HasSymptoms && entry.Date.Equal(today) {
 		advice, err := s.advise(ctx, after, p, &entry)
 		if err != nil {
 			return res, err
@@ -320,7 +323,10 @@ func (s *Service) StartPeriod(ctx context.Context, userID string, date dates.Dat
 			return invalid("Mùa dâu bắt đầu ngày " + c.StartDate.Short() + " chưa kết thúc. Hãy bấm “Hết mùa dâu” trước.")
 		}
 	}
-	return s.cycles.Insert(ctx, userID, date, nil)
+	if err := s.cycles.Insert(ctx, userID, date, nil); err != nil {
+		return err
+	}
+	return s.recompute(ctx, userID)
 }
 
 // EndPeriod records the last bleeding day of the latest unfinished period.
@@ -342,11 +348,17 @@ func (s *Service) EndPeriod(ctx context.Context, userID string, date dates.Date)
 	if date.Sub(last.StartDate) >= maxPeriodLength {
 		return invalid("Ngày kết thúc cách ngày bắt đầu quá xa.")
 	}
-	return s.cycles.SetEnd(ctx, userID, last.ID, &date)
+	if err := s.cycles.SetEnd(ctx, userID, last.ID, &date); err != nil {
+		return err
+	}
+	return s.recompute(ctx, userID)
 }
 
 func (s *Service) DeletePeriod(ctx context.Context, userID, id string) error {
-	return s.cycles.Delete(ctx, userID, id)
+	if err := s.cycles.Delete(ctx, userID, id); err != nil {
+		return err
+	}
+	return s.recompute(ctx, userID)
 }
 
 func (s *Service) AcknowledgeAlert(ctx context.Context, userID, id string) error {

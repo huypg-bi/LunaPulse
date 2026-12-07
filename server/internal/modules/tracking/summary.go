@@ -21,6 +21,10 @@ type SummaryRow struct {
 	VeryHeavyDays  int         `json:"very_heavy_days"`
 	WorstPain      string      `json:"worst_pain"`
 	SeverePainDays int         `json:"severe_pain_days"`
+	// Medication and supplements within this cycle.
+	LengthDays     int            `json:"length_days"` // days so far for the current cycle
+	SupplementDays int            `json:"supplement_days"`
+	Supplements    map[string]int `json:"supplements"` // days per kind
 }
 
 // DoctorSummary is the one-page history to show a gynaecologist.
@@ -91,10 +95,18 @@ func buildRows(snap snapshot) []SummaryRow {
 			length := until.Sub(c.StartDate)
 			row.CycleDays = &length
 		}
+		row.LengthDays = until.Sub(c.StartDate)
+		row.Supplements = map[string]int{}
 		flowBest, painBest := -1, -1
 		for _, l := range snap.logs {
 			if l.Date.Before(c.StartDate) || !l.Date.Before(until) {
 				continue
+			}
+			if l.SupplementTaken {
+				row.SupplementDays++
+			}
+			for _, kind := range l.Supplements {
+				row.Supplements[kind]++
 			}
 			flowBest = max(flowBest, slices.Index(flowRank, l.Flow))
 			painBest = max(painBest, slices.Index(painRank, l.BodyState))

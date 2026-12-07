@@ -75,7 +75,7 @@ export default function Popup({
           tabIndex={-1}
           className={`flex min-h-0 flex-col overflow-hidden bg-white shadow-clay outline-none ${frame} ${border}`}
         >
-          <header className="flex items-start gap-3 px-5 pt-4 pb-2">
+          <header className="flex items-start gap-3 px-5 pt-4">
             <div className="min-w-0 flex-1 pt-1">
               <h2 id={titleId} className="text-lg font-extrabold leading-snug">
                 {title}
@@ -91,7 +91,8 @@ export default function Popup({
               <X className="size-5" />
             </button>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">{children}</div>
+          {/* The top padding leaves room for a focus ring: a scroll area would cut it off. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-4">{children}</div>
           {footer && (
             <footer className="border-t border-[#f7e3e9] px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {footer}

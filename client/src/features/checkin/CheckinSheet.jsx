@@ -1,10 +1,11 @@
 'use client';
 
-import { Flower2, Plus } from 'lucide-react';
+import { CalendarDays, Flower2, Pill, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { longDate, shortDate } from '@/shared/lib/date';
 import Chip from '@/shared/ui/Chip';
 import Popup from '@/shared/ui/Popup';
-import { BODY, FLOW, LIFESTYLE, SIGNALS } from './options';
+import { BODY, FLOW, LIFESTYLE, SIGNALS, SUPPLEMENTS } from './options';
 
 // Selecting one of these clears the other.
 const OPPOSITES = { sleep_good: 'insomnia', insomnia: 'sleep_good' };
@@ -34,30 +35,31 @@ function Group({ title, icon: TitleIcon, hint, options, isSelected, onToggle }) 
   );
 }
 
-/** Remount (change `key`) to reload the initial values. */
-export default function CheckinSheet({ open, onClose, initial, onSave }) {
+/**
+ * Check-in of one day: today, or a past day being added or corrected.
+ * Remount (change `key`) to reload the initial values.
+ */
+export default function CheckinSheet({ open, onClose, date, today, initial, onSave, onDelete, onEditPeriod }) {
   const [lifestyle, setLifestyle] = useState(initial?.lifestyle ?? []);
   const [flow, setFlow] = useState(initial?.flow ?? '');
   const [signals, setSignals] = useState(initial?.ovulation_signals ?? []);
   const [body, setBody] = useState(initial?.body_state ?? '');
+  const [taken, setTaken] = useState(initial?.supplement_taken ?? false);
+  const [supplements, setSupplements] = useState(initial?.supplements ?? []);
   const [note, setNote] = useState(initial?.note ?? '');
   const [showNote, setShowNote] = useState(Boolean(initial?.note));
+  const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const empty = !lifestyle.length && !flow && !signals.length && !body && !note.trim();
+  const isToday = date === today;
+  const empty = !lifestyle.length && !flow && !signals.length && !body && !taken && !note.trim();
 
-  async function save() {
+  async function run(action) {
     setSaving(true);
     setError('');
     try {
-      await onSave({
-        lifestyle,
-        flow,
-        ovulation_signals: signals,
-        body_state: body,
-        note: note.trim(),
-      });
+      await action();
     } catch (cause) {
       setError(cause.message);
     } finally {
@@ -65,13 +67,56 @@ export default function CheckinSheet({ open, onClose, initial, onSave }) {
     }
   }
 
+  const save = () =>
+    run(() =>
+      onSave({
+        lifestyle,
+        flow,
+        ovulation_signals: signals,
+        body_state: body,
+        supplement_taken: taken,
+        supplements: taken ? supplements : [],
+        note: note.trim(),
+      }),
+    );
+
+  const footer = confirming ? (
+    <>
+      <p className="mb-2 text-sm font-bold">Xóa hẳn ghi nhận ngày {date && shortDate(date)}?</p>
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" className="btn btn-soft" onClick={() => setConfirming(false)}>
+          Giữ lại
+        </button>
+        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => run(onDelete)}>
+          Xóa
+        </button>
+      </div>
+    </>
+  ) : (
+    <>
+      <button type="button" className="btn btn-primary w-full" disabled={empty || saving} onClick={save}>
+        {saving ? 'Đang lưu…' : initial ? 'Lưu thay đổi' : 'Lưu check-in'}
+      </button>
+      {initial && (
+        <button
+          type="button"
+          className="mt-1 flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 text-sm font-bold text-muted"
+          onClick={() => setConfirming(true)}
+        >
+          <Trash2 className="size-4" />
+          Xóa ghi nhận ngày này
+        </button>
+      )}
+    </>
+  );
+
   return (
     <Popup
       open={open}
       onClose={onClose}
       variant="sheet"
-      title="Check-in hôm nay"
-      subtitle="Chạm để chọn, không cần gõ phím"
+      title={!date || isToday ? 'Check-in hôm nay' : `Check-in ngày ${shortDate(date)}`}
+      subtitle={!date || isToday ? 'Chạm để chọn, không cần gõ phím' : longDate(date)}
       footer={
         <>
           {error && (
@@ -79,12 +124,16 @@ export default function CheckinSheet({ open, onClose, initial, onSave }) {
               {error}
             </p>
           )}
-          <button type="button" className="btn btn-primary w-full" disabled={empty || saving} onClick={save}>
-            {saving ? 'Đang lưu…' : 'Lưu check-in'}
-          </button>
+          {footer}
         </>
       }
     >
+      {onEditPeriod && (
+        <button type="button" className="btn btn-soft w-full text-sm" onClick={onEditPeriod}>
+          <CalendarDays className="size-4" />
+          Sửa ngày của mùa dâu này
+        </button>
+      )}
       <Group
         title="Giấc ngủ & Sinh hoạt"
         hint="chọn nhiều"
@@ -114,6 +163,26 @@ export default function CheckinSheet({ open, onClose, initial, onSave }) {
         isSelected={(value) => body === value}
         onToggle={(value) => setBody((current) => (current === value ? '' : value))}
       />
+
+      <div className="mt-4">
+        <Chip selected={taken} onClick={() => setTaken((current) => !current)}>
+          Đã uống thuốc / bổ sung
+          <Pill className="ml-1 inline size-4 align-[-3px]" />
+        </Chip>
+        {taken && (
+          <div className="mt-2 flex flex-wrap gap-2 rounded-2xl bg-[#faf5fb] p-2" aria-label="Loại bổ sung">
+            {SUPPLEMENTS.map(({ value, label }) => (
+              <Chip
+                key={value}
+                selected={supplements.includes(value)}
+                onClick={() => setSupplements((list) => toggleIn(list, value))}
+              >
+                {label}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="mt-4">
         {showNote ? (

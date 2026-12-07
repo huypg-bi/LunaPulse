@@ -68,6 +68,22 @@ func (r *Repository) SetEnd(ctx context.Context, userID, id string, end *dates.D
 	return err
 }
 
+// Update replaces both dates of a period; a nil end means "not recorded".
+func (r *Repository) Update(ctx context.Context, userID, id string, start dates.Date, end *dates.Date) error {
+	var endTime *time.Time
+	if end != nil {
+		t := end.Time()
+		endTime = &t
+	}
+	tag, err := r.db.Exec(ctx,
+		`UPDATE cycles SET start_date = $3, end_date = $4 WHERE user_id = $1 AND id::text = $2`,
+		userID, id, start.Time(), endTime)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
 func (r *Repository) Delete(ctx context.Context, userID, id string) error {
 	tag, err := r.db.Exec(ctx, `DELETE FROM cycles WHERE user_id = $1 AND id::text = $2`, userID, id)
 	if err == nil && tag.RowsAffected() == 0 {

@@ -22,7 +22,8 @@ func (r *Repository) create(ctx context.Context, tokenHash []byte) error {
 		  AND u.created_at < now() - interval '7 days'
 		  AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.user_id = u.id AND d.last_seen_at > now() - interval '7 days')
 		  AND NOT EXISTS (SELECT 1 FROM cycles c WHERE c.user_id = u.id)
-		  AND NOT EXISTS (SELECT 1 FROM daily_logs l WHERE l.user_id = u.id)`)
+		  AND NOT EXISTS (SELECT 1 FROM daily_logs l WHERE l.user_id = u.id)
+		  AND NOT EXISTS (SELECT 1 FROM reminders m WHERE m.user_id = u.id)`)
 	if err != nil {
 		return err
 	}

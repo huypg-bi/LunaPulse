@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ClipboardCheck, Gauge, Lock, Sparkles, Stethoscope, TriangleAlert } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, Gauge, History, Lock, Sparkles, Stethoscope, TriangleAlert } from 'lucide-react';
 import Popup from '@/shared/ui/Popup';
 
 const SECTIONS = [
@@ -18,6 +18,17 @@ const SECTIONS = [
     points: [
       'Bấm “Ghi nhận hôm nay”, chạm chọn giấc ngủ, tình hình mùa dâu, tín hiệu mùa hoa nở và thể trạng.',
       'Có tín hiệu hoa nở (nhất là dịch nhầy trong / dai) thì ngày dự kiến có thể được tính lại.',
+      'Có uống thuốc hay bổ sung thì chạm “Đã uống thuốc / bổ sung”.',
+    ],
+  },
+  {
+    icon: History,
+    title: 'Sửa ngày cũ và nhắc nhở',
+    points: [
+      'Bấm “Lịch” rồi chạm một ngày để thêm, sửa hoặc xóa ghi nhận.',
+      'Bấm nút bút chì trong “Nhật ký mùa dâu” để sửa ngày hoặc xóa mùa dâu bấm nhầm.',
+      'Bấm nút chuông để mèo nhắc check-in buổi tối. Trên iPhone cần thêm app ra màn hình chính trước.',
+      'Sau khi hết mùa dâu, thẻ tổng kết hiện trong 5 ngày; xem lại bằng nút biểu đồ trong nhật ký.',
     ],
   },
   {

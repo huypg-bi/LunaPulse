@@ -21,6 +21,11 @@ type Config struct {
 	GeminiAPIKey string
 	GeminiAPIURL string
 	GeminiModel  string
+
+	// Web Push reminders; all three empty turns them off.
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 }
 
 func Load() (Config, error) {
@@ -35,6 +40,10 @@ func Load() (Config, error) {
 		GeminiAPIKey:   os.Getenv("GEMINI_API_KEY"),
 		GeminiAPIURL:   os.Getenv("GEMINI_API_URL"),
 		GeminiModel:    os.Getenv("GEMINI_MODEL"),
+
+		VAPIDPublicKey:  os.Getenv("VAPID_PUBLIC_KEY"),
+		VAPIDPrivateKey: os.Getenv("VAPID_PRIVATE_KEY"),
+		VAPIDSubject:    os.Getenv("VAPID_SUBJECT"),
 	}
 	if cfg.DatabaseURL == "" {
 		return cfg, errors.New("DATABASE_URL is required (see server/.env.example)")

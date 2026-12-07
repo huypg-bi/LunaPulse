@@ -1,10 +1,26 @@
 'use client';
 
-import { Check, Cherry, ChevronRight, CircleQuestionMark, CloudOff, Lock, LockOpen, Plus, Sprout, Stethoscope, TriangleAlert } from 'lucide-react';
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  Cherry,
+  ChevronRight,
+  CircleQuestionMark,
+  CloudOff,
+  Lock,
+  LockOpen,
+  PawPrint,
+  Plus,
+  Sprout,
+  Stethoscope,
+  TriangleAlert,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import NoticeCard from '@/features/alerts/NoticeCard';
 import RedFlagModal from '@/features/alerts/RedFlagModal';
 import { useLock } from '@/features/auth/AuthGate';
+import CalendarModal from '@/features/calendar/CalendarModal';
 import CheckinSheet from '@/features/checkin/CheckinSheet';
 import DoctorSummaryModal from '@/features/doctor/DoctorSummaryModal';
 import HelpModal from '@/features/help/HelpModal';
@@ -12,22 +28,34 @@ import AdviceCard from '@/features/insights/AdviceCard';
 import SmartModal from '@/features/insights/SmartModal';
 import MascotStage from '@/features/mascot/MascotStage';
 import { MOODS, moodFrom, timelyQuote } from '@/features/mascot/moods';
+import EditPeriodModal from '@/features/period/EditPeriodModal';
 import PeriodHistory from '@/features/period/PeriodHistory';
 import PeriodModal from '@/features/period/PeriodModal';
+import ReminderModal from '@/features/reminder/ReminderModal';
+import ReviewCard from '@/features/review/ReviewCard';
+import ReviewModal from '@/features/review/ReviewModal';
 import { api } from '@/shared/lib/api';
 import { longDate, shortDate } from '@/shared/lib/date';
 import FertilityCard from './FertilityCard';
 import PredictionCard from './PredictionCard';
 import { useDashboard } from './useDashboard';
+import { useEvening } from './useEvening';
 
 // Padding with a matching negative margin keeps card shadows from being clipped.
 const SCROLL = 'lg:-m-3 lg:min-h-0 lg:overflow-y-auto lg:p-3';
 const SCROLL_WIDE = 'xl:-m-3 xl:min-h-0 xl:overflow-y-auto xl:p-3';
+// Four header buttons must fit next to the logo on a 360px phone.
+const ICON_BUTTON = 'btn btn-soft size-11 min-h-11 px-0 min-[420px]:size-12';
 
 export default function DashboardScreen() {
   const { data, error, version, refresh } = useDashboard();
   const { hasPin, lock } = useLock();
-  const [checkin, setCheckin] = useState({ open: false, key: 0 });
+  const evening = useEvening();
+  const [checkin, setCheckin] = useState({ open: false, key: 0, date: null, initial: null, period: null });
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [editing, setEditing] = useState({ open: false, key: 0, period: null });
+  const [reviewing, setReviewing] = useState({ open: false, periodId: null });
+  const [reminder, setReminder] = useState({ open: false, key: 0 });
   const [period, setPeriod] = useState({ open: false, key: 0, mode: 'start' });
   const [smart, setSmart] = useState({ open: false, result: null });
   const [doctorOpen, setDoctorOpen] = useState(false);
@@ -73,7 +101,8 @@ export default function DashboardScreen() {
 
   // New red flags pop up by themselves, but never on top of a form being filled.
   const unseen = redFlags.filter((alert) => !alert.acknowledged && !dismissed.includes(alert.id));
-  const busy = checkin.open || period.open || doctorOpen || helpOpen;
+  const busy =
+    checkin.open || period.open || doctorOpen || helpOpen || calendarOpen || editing.open || reviewing.open || reminder.open;
   const redFlagOpen = redFlags.length > 0 && !busy && (alertsReopened || unseen.length > 0);
 
   const closeAlerts = () => {
@@ -100,12 +129,24 @@ export default function DashboardScreen() {
     setDoctorOpen(true);
   }
 
+  const closeCheckin = () => setCheckin((state) => ({ ...state, open: false }));
+  const closeEditing = () => setEditing((state) => ({ ...state, open: false }));
+
   async function saveCheckin(entry) {
-    const result = await api.saveCheckin(data.today, entry);
-    setCheckin((state) => ({ ...state, open: false }));
-    const showSmart = result.has_ovulation_signal || result.has_symptoms;
-    if (showSmart) setSmart({ open: true, result });
-    else setToast('Đã lưu check-in hôm nay');
+    const { date } = checkin;
+    const result = await api.saveCheckin(date, entry);
+    closeCheckin();
+    // Advice and the new estimate are news only for today.
+    const isToday = date === data.today;
+    if (isToday && (result.has_ovulation_signal || result.has_symptoms)) setSmart({ open: true, result });
+    else setToast(isToday ? 'Đã lưu check-in hôm nay' : `Đã lưu ngày ${shortDate(date)}`);
+    await refresh();
+  }
+
+  async function deleteCheckin() {
+    await api.deleteCheckin(checkin.date);
+    closeCheckin();
+    setToast('Đã xóa ghi nhận');
     await refresh();
   }
 
@@ -117,12 +158,24 @@ export default function DashboardScreen() {
     await refresh();
   }
 
-  async function deletePeriod(id) {
-    await api.deletePeriod(id);
+  async function updatePeriod(id, start, end) {
+    await api.updatePeriod(id, start, end);
+    closeEditing();
+    setToast('Đã sửa mùa dâu');
     await refresh();
   }
 
-  const openCheckin = () => setCheckin((state) => ({ open: true, key: state.key + 1 }));
+  async function deletePeriod(id) {
+    await api.deletePeriod(id);
+    closeEditing();
+    setToast('Đã xóa mùa dâu');
+    await refresh();
+  }
+
+  const pickDay = (date, initial, onPeriod) =>
+    setCheckin((state) => ({ open: true, key: state.key + 1, date, initial, period: onPeriod }));
+  const openCheckin = () => pickDay(data.today, todayLog, null);
+  const editPeriod = (target) => setEditing((state) => ({ open: true, key: state.key + 1, period: target }));
   const openPeriod = () =>
     setPeriod((state) => ({ open: true, key: state.key + 1, mode: ongoing ? 'end' : 'start' }));
 
@@ -131,17 +184,17 @@ export default function DashboardScreen() {
       <div
         className={`mx-auto px-4 pb-44 lg:flex lg:h-dvh lg:flex-col lg:px-8 lg:pb-4 ${started ? 'max-w-7xl' : 'max-w-5xl'}`}
       >
-        <header className="flex items-center justify-between gap-3 py-4">
+        <header className="flex items-center justify-between gap-2 py-4">
           <div className="min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo/logo-header.png" alt="LunaPulse" width={524} height={130} className="h-9 w-auto object-contain object-left" />
-            <p className="text-sm font-semibold text-muted">{longDate(data.today)}</p>
+            <img src="/logo/logo-header.png" alt="LunaPulse" width={524} height={130} className="h-8 w-auto object-contain object-left min-[420px]:h-9" />
+            <p className="whitespace-nowrap text-xs font-semibold text-muted min-[420px]:text-sm">{longDate(data.today)}</p>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 gap-1 min-[420px]:gap-2">
             {/* Narrow phones only have room for the icon. */}
             <button
               type="button"
-              className="btn btn-soft min-w-12 whitespace-nowrap px-0 text-sm min-[480px]:px-5"
+              className={`${ICON_BUTTON} whitespace-nowrap text-sm min-[480px]:w-auto min-[480px]:px-5`}
               aria-label="Đi khám"
               title="Đi khám"
               onClick={() => setDoctorOpen(true)}
@@ -151,14 +204,23 @@ export default function DashboardScreen() {
             </button>
             <button
               type="button"
-              className="btn btn-soft w-12 px-0"
+              className={ICON_BUTTON}
+              aria-label="Nhắc check-in"
+              title="Nhắc check-in"
+              onClick={() => setReminder((state) => ({ open: true, key: state.key + 1 }))}
+            >
+              <Bell className="size-5" />
+            </button>
+            <button
+              type="button"
+              className={ICON_BUTTON}
               aria-label="Hướng dẫn sử dụng"
               title="Hướng dẫn sử dụng"
               onClick={() => setHelpOpen(true)}
             >
               <CircleQuestionMark className="size-5" />
             </button>
-            <button type="button" className="btn btn-soft w-12 px-0" aria-label={lockLabel} title={lockLabel} onClick={lock}>
+            <button type="button" className={ICON_BUTTON} aria-label={lockLabel} title={lockLabel} onClick={lock}>
               <LockIcon className="size-5" />
             </button>
           </div>
@@ -206,6 +268,16 @@ export default function DashboardScreen() {
               style={{ background: MOODS[moodName].background }}
             >
               <MascotStage mood={moodName} timely={timelyQuote(prediction, ongoing && !data.period_needs_end_date)} />
+              {evening && !todayLog && (
+                <button
+                  type="button"
+                  onClick={openCheckin}
+                  className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 bg-[#fff3c4] px-3 py-2 text-sm font-extrabold text-[#7a5200]"
+                >
+                  <PawPrint className="size-4 shrink-0" />
+                  Hôm nay thế nào? Check-in 5 giây nhé
+                </button>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-white/70 px-4 py-3 text-sm font-extrabold sm:px-5">
                 <span className="whitespace-nowrap">
                   {data.cycle_day ? `Ngày ${data.cycle_day} của chu kỳ` : 'Chưa có dữ liệu mùa dâu'}
@@ -227,22 +299,28 @@ export default function DashboardScreen() {
             {/* Thumb zone on phones, inline under the mascot on desktop. */}
             <nav
               aria-label="Thao tác nhanh"
-              className="fixed inset-x-0 bottom-0 z-20 grid shrink-0 gap-2 rounded-t-card bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-12px_rgb(196_128_140/0.45)] backdrop-blur lg:static lg:rounded-card lg:p-4 lg:shadow-clay"
+              className="fixed inset-x-0 bottom-0 z-20 grid shrink-0 gap-3 rounded-t-card bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-12px_rgb(196_128_140/0.45)] backdrop-blur lg:static lg:rounded-card lg:p-4 lg:shadow-clay"
             >
               <button type="button" className="btn btn-primary text-lg" onClick={openCheckin}>
                 <Plus className="size-5" />
                 Ghi nhận hôm nay
               </button>
-              <button type="button" className="btn btn-soft" onClick={openPeriod}>
-                {ongoing ? (
-                  'Hết mùa dâu'
-                ) : (
-                  <>
-                    Dâu tới rồi
-                    <Cherry className="size-5 text-[#c2334d]" />
-                  </>
-                )}
-              </button>
+              <div className="flex gap-3">
+                <button type="button" className="btn btn-soft flex-1" onClick={openPeriod}>
+                  {ongoing ? (
+                    'Hết mùa dâu'
+                  ) : (
+                    <>
+                      Dâu tới rồi
+                      <Cherry className="size-5 text-[#c2334d]" />
+                    </>
+                  )}
+                </button>
+                <button type="button" className="btn btn-soft" onClick={() => setCalendarOpen(true)}>
+                  <CalendarDays className="size-5" />
+                  Lịch
+                </button>
+              </div>
             </nav>
           </div>
 
@@ -272,6 +350,7 @@ export default function DashboardScreen() {
                   </button>
                 </section>
               )}
+              {started && <ReviewCard version={version} />}
               {/* Without a period or an ovulation sign the date would only be a placeholder. */}
               {(started || prediction.method === 'ovulation_signal') && <PredictionCard prediction={prediction} />}
               {started && <FertilityCard prediction={prediction} />}
@@ -279,7 +358,12 @@ export default function DashboardScreen() {
             {started && (
               <div className={`grid min-w-0 content-start gap-4 ${SCROLL_WIDE}`}>
                 <AdviceCard version={version} />
-                <PeriodHistory periods={data.recent_periods} onDelete={deletePeriod} />
+                <PeriodHistory
+                  periods={data.recent_periods}
+                  total={data.period_count}
+                  onEdit={editPeriod}
+                  onReview={(target) => setReviewing({ open: true, periodId: target.id })}
+                />
               </div>
             )}
           </div>
@@ -295,12 +379,51 @@ export default function DashboardScreen() {
         </p>
       )}
 
+      {/* Before the sheet and editor so that they open above the calendar. */}
+      <CalendarModal
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+        today={data.today}
+        ongoing={ongoing}
+        version={version}
+        onPickDay={pickDay}
+      />
       <CheckinSheet
         key={`checkin-${checkin.key}`}
         open={checkin.open}
-        onClose={() => setCheckin((state) => ({ ...state, open: false }))}
-        initial={todayLog}
+        onClose={closeCheckin}
+        date={checkin.date}
+        today={data.today}
+        initial={checkin.initial}
         onSave={saveCheckin}
+        onDelete={deleteCheckin}
+        onEditPeriod={
+          checkin.period
+            ? () => {
+                closeCheckin();
+                editPeriod(checkin.period);
+              }
+            : undefined
+        }
+      />
+      <EditPeriodModal
+        key={`edit-${editing.key}`}
+        open={editing.open}
+        onClose={closeEditing}
+        period={editing.period}
+        today={data.today}
+        onSave={updatePeriod}
+        onDelete={deletePeriod}
+      />
+      <ReviewModal
+        open={reviewing.open}
+        periodId={reviewing.periodId}
+        onClose={() => setReviewing((state) => ({ ...state, open: false }))}
+      />
+      <ReminderModal
+        key={`reminder-${reminder.key}`}
+        open={reminder.open}
+        onClose={() => setReminder((state) => ({ ...state, open: false }))}
       />
       <PeriodModal
         key={`period-${period.key}`}

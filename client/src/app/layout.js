@@ -7,6 +7,9 @@ const nunito = Nunito({ subsets: ['latin', 'vietnamese'], variable: '--font-nuni
 export const metadata = {
   title: 'LunaPulse — Nhật ký của bạn',
   description: 'Nhật ký nhỏ nhẹ nhàng chăm bạn mỗi ngày.',
+  applicationName: 'LunaPulse',
+  appleWebApp: { capable: true, title: 'LunaPulse', statusBarStyle: 'default' },
+  other: { 'apple-mobile-web-app-capable': 'yes' }, // older iOS versions
 };
 
 export const viewport = {

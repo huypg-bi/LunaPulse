@@ -3,15 +3,20 @@
 </p>
 
 <p align="center">
-  Web theo dõi chu kỳ kinh nguyệt và chăm sóc sức khỏe phụ nữ, tối ưu cho người có chu kỳ không đều và chưa có dữ liệu lịch sử.<br>
-  Giao diện tiếng Việt, ưu tiên điện thoại.
+  Web theo dõi chu kỳ kinh nguyệt và chăm sóc sức khỏe phụ nữ, tối ưu cho người có chu kỳ không đều
 </p>
 
 ## Chức năng
 
 **Theo dõi chu kỳ**
 - Ghi nhận ngày bắt đầu, ngày kết thúc kỳ kinh và xem lại lịch sử.
-- Check-in mỗi ngày bằng vài chạm: giấc ngủ, sinh hoạt, lượng kinh, dấu hiệu rụng trứng, thể trạng, ghi chú riêng.
+- Check-in mỗi ngày bằng vài chạm: giấc ngủ, sinh hoạt, lượng kinh, dấu hiệu rụng trứng, thể trạng, thuốc và thực phẩm bổ sung, ghi chú riêng.
+- Lịch tháng để thêm, sửa, xóa check-in của ngày cũ; sửa hoặc xóa kỳ kinh bấm nhầm, dự đoán và cảnh báo được tính lại ngay.
+- Tổng kết chu kỳ sau mỗi kỳ kinh, xem lại được trong lịch sử.
+
+**Nhắc nhở và cài như ứng dụng**
+- Thêm ra màn hình chính điện thoại và mở toàn màn hình (PWA).
+- Nhắc check-in buổi tối bằng thông báo đẩy, nội dung kín đáo.
 
 **Dự đoán**
 - Ngày hành kinh dự kiến kèm biên độ ± và độ tin cậy.
@@ -27,7 +32,7 @@
 - Không gửi cho AI tên, ngày tháng cụ thể hay ghi chú riêng. Khi AI không khả dụng, app dùng gợi ý theo quy tắc.
 
 **Đi khám**
-- Bảng tóm tắt các chu kỳ và cảnh báo để đưa bác sĩ xem: in, lưu PDF hoặc tải ảnh.
+- Bảng tóm tắt các chu kỳ, tần suất dùng thuốc / bổ sung và cảnh báo để đưa bác sĩ xem: in, lưu PDF hoặc tải ảnh.
 
 **Riêng tư**
 - Mỗi trình duyệt có nhật ký riêng, không cần tạo tài khoản.
@@ -46,6 +51,7 @@
 | API | Go, chi, pgx |
 | Cơ sở dữ liệu | PostgreSQL |
 | AI | Google Gemini |
+| Thông báo | Web Push (VAPID), Service Worker |
 | Hạ tầng backend | Docker, Docker Compose |
 
 > LunaPulse cung cấp thông tin tham khảo, không thay thế tư vấn y khoa.

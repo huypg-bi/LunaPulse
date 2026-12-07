@@ -36,7 +36,8 @@ type Advice struct {
 	Source              string `json:"source"`
 }
 
-// AIService turns today's check-in into advice.
+// AIService turns today's check-in into advice and comments on closed cycles.
 type AIService interface {
 	Advise(ctx context.Context, in Input) (Advice, error)
+	Review(ctx context.Context, in ReviewInput) (Comment, error)
 }

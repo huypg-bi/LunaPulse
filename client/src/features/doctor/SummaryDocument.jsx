@@ -1,7 +1,8 @@
 import { fullDate } from '@/shared/lib/date';
-import { alertTitle, COLUMNS, statsLine, toCells } from './format';
+import { alertTitle, COLUMNS, statsLine, SUPPLEMENT_TITLE, supplementLines, toCells } from './format';
 
 export default function SummaryDocument({ summary }) {
+  const supplements = supplementLines(summary);
   return (
     <div>
       <p className="text-sm text-muted">
@@ -39,6 +40,17 @@ export default function SummaryDocument({ summary }) {
         </table>
       ) : (
         <p className="mt-3 rounded-2xl bg-[#faf3f6] p-3 text-sm">Chưa ghi nhận kỳ kinh nào.</p>
+      )}
+
+      {supplements.length > 0 && (
+        <section className="mt-4">
+          <h3 className="font-extrabold">{SUPPLEMENT_TITLE}</h3>
+          <ul className="mt-1 list-disc pl-5 text-sm">
+            {supplements.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {summary.alerts.length > 0 && (

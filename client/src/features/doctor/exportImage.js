@@ -1,5 +1,5 @@
 import { fullDate } from '@/shared/lib/date';
-import { alertTitle, COLUMNS, statsLine, toCells } from './format';
+import { alertTitle, COLUMNS, statsLine, SUPPLEMENT_TITLE, supplementLines, toCells } from './format';
 
 const WIDTH = 900;
 const PAD = 40;
@@ -64,6 +64,13 @@ function draw(ctx, summary) {
   if (summary.rows.length) summary.rows.forEach((item) => row(toCells(item)));
   else paragraph('Chưa ghi nhận kỳ kinh nào.', 15);
   y += 18;
+
+  const supplements = supplementLines(summary);
+  if (supplements.length) {
+    paragraph(SUPPLEMENT_TITLE, 18, { bold: true });
+    supplements.forEach((line) => paragraph(`• ${line}`, 15));
+    y += 12;
+  }
 
   if (summary.alerts.length) {
     paragraph('Cảnh báo đang hiệu lực', 18, { bold: true, color: '#bf360c' });

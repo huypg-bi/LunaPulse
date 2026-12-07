@@ -35,6 +35,10 @@ const (
 	BodyModeratePain = "moderate_pain"
 	BodySeverePain   = "severe_pain"
 	BodyFatigue      = "fatigue"
+
+	SupplementIronVitamin    = "iron_vitamin"
+	SupplementCycleRegulator = "cycle_regulator"
+	SupplementPainRelief     = "pain_relief"
 )
 
 var (
@@ -42,6 +46,8 @@ var (
 	flowCodes      = []string{"", FlowNone, FlowLight, FlowMedium, FlowHeavy, FlowVeryHeavy}
 	signalCodes    = []string{SignalMucus, SignalOneSidePain, SignalBreastTenderness, SignalLibido}
 	bodyCodes      = []string{"", BodyGreat, BodyMildPain, BodyModeratePain, BodySeverePain, BodyFatigue}
+
+	supplementCodes = []string{SupplementIronVitamin, SupplementCycleRegulator, SupplementPainRelief}
 )
 
 const maxNoteRunes = 500
@@ -53,6 +59,8 @@ type Log struct {
 	OvulationSignals []string   `json:"ovulation_signals"`
 	BodyState        string     `json:"body_state"`
 	Note             string     `json:"note"`
+	SupplementTaken  bool       `json:"supplement_taken"`
+	Supplements      []string   `json:"supplements"` // which kinds; may be empty even when taken
 }
 
 // Normalize removes duplicate codes and rejects unknown values.
@@ -63,6 +71,12 @@ func (l *Log) Normalize() error {
 	}
 	if l.OvulationSignals, err = normalizeSet(l.OvulationSignals, signalCodes); err != nil {
 		return err
+	}
+	if l.Supplements, err = normalizeSet(l.Supplements, supplementCodes); err != nil {
+		return err
+	}
+	if len(l.Supplements) > 0 {
+		l.SupplementTaken = true
 	}
 	if !slices.Contains(flowCodes, l.Flow) {
 		return fmt.Errorf("unknown flow %q", l.Flow)
@@ -91,7 +105,8 @@ func normalizeSet(values, allowed []string) ([]string, error) {
 
 // IsEmpty reports a check-in with nothing selected.
 func (l Log) IsEmpty() bool {
-	return len(l.Lifestyle) == 0 && l.Flow == "" && len(l.OvulationSignals) == 0 && l.BodyState == "" && l.Note == ""
+	return len(l.Lifestyle) == 0 && l.Flow == "" && len(l.OvulationSignals) == 0 && l.BodyState == "" && l.Note == "" &&
+		!l.SupplementTaken
 }
 
 // Bleeding reports any recorded menstrual flow.

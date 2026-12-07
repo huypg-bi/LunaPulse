@@ -35,3 +35,9 @@ export const BODY = [
   { value: 'severe_pain', label: 'Mèo cào dữ dội (Đau nhiều)' },
   { value: 'fatigue', label: 'Uể oải / Hết pin' },
 ];
+
+export const SUPPLEMENTS = [
+  { value: 'iron_vitamin', label: 'Sắt / Vitamin' },
+  { value: 'cycle_regulator', label: 'Thuốc điều hòa' },
+  { value: 'pain_relief', label: 'Giảm đau' },
+];

@@ -12,7 +12,30 @@ const BODY_TERMS = {
   fatigue: 'Mệt mỏi',
 };
 
-const withCount = (label, count) => (count > 1 ? `${label} (${count} ngày)` : label);
+const SUPPLEMENT_TERMS = {
+  iron_vitamin: 'Sắt/vitamin',
+  cycle_regulator: 'Thuốc điều hòa kinh nguyệt',
+  pain_relief: 'Thuốc giảm đau',
+};
+
+export const SUPPLEMENT_TITLE = 'Thuốc và thực phẩm bổ sung (người dùng tự ghi nhận)';
+
+/** How often something was taken, one line per cycle that has any. */
+export function supplementLines(summary) {
+  return summary.rows
+    .filter((row) => row.supplement_days > 0)
+    .map((row) => {
+      const kinds = Object.entries(SUPPLEMENT_TERMS)
+        .filter(([code]) => row.supplements[code])
+        .map(([code, term]) => `${term} ${row.supplements[code]} ngày`);
+      const current = row.cycle_days === null ? ' (hiện tại)' : '';
+      return `Chu kỳ từ ${fullDate(row.start_date)}${current}: có dùng ${row.supplement_days}/${row.length_days} ngày — ${
+        kinds.join(', ') || 'không ghi rõ loại'
+      }.`;
+    });
+}
+
+const withCount =(label, count) => (count > 1 ? `${label} (${count} ngày)` : label);
 
 /** One table row as text cells; `alert` marks values outside normal limits. */
 export function toCells(row) {

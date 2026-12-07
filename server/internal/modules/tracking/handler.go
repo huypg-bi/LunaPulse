@@ -53,9 +53,51 @@ func Routes(r chi.Router, s *Service, userID func(*http.Request) string) {
 	r.Post("/cycles/start", period(s.StartPeriod))
 	r.Post("/cycles/end", period(s.EndPeriod))
 
+	r.Delete("/logs/{date}", func(w http.ResponseWriter, req *http.Request) {
+		date, err := dates.Parse(chi.URLParam(req, "date"))
+		if err != nil {
+			respond(w, req, nil, invalid("Ngày không đúng định dạng."))
+			return
+		}
+		err = s.DeleteCheckin(req.Context(), userID(req), date)
+		respond(w, req, map[string]bool{"ok": true}, err)
+	})
+
+	// The month is a path segment because the web proxy forwards paths only.
+	r.Get("/calendar", func(w http.ResponseWriter, req *http.Request) {
+		out, err := s.Calendar(req.Context(), userID(req), "")
+		respond(w, req, out, err)
+	})
+	r.Get("/calendar/{month}", func(w http.ResponseWriter, req *http.Request) {
+		out, err := s.Calendar(req.Context(), userID(req), chi.URLParam(req, "month"))
+		respond(w, req, out, err)
+	})
+
+	r.Put("/cycles/{id}", func(w http.ResponseWriter, req *http.Request) {
+		var body struct {
+			StartDate dates.Date  `json:"start_date"`
+			EndDate   *dates.Date `json:"end_date"`
+		}
+		if err := httpx.Decode(w, req, &body); err != nil || body.StartDate.IsZero() {
+			respond(w, req, nil, invalid("Hãy chọn một ngày hợp lệ."))
+			return
+		}
+		err := s.UpdatePeriod(req.Context(), userID(req), chi.URLParam(req, "id"), body.StartDate, body.EndDate)
+		respond(w, req, map[string]bool{"ok": true}, err)
+	})
+
 	r.Delete("/cycles/{id}", func(w http.ResponseWriter, req *http.Request) {
 		err := s.DeletePeriod(req.Context(), userID(req), chi.URLParam(req, "id"))
 		respond(w, req, map[string]bool{"ok": true}, err)
+	})
+
+	r.Get("/cycles/latest-review", func(w http.ResponseWriter, req *http.Request) {
+		out, err := s.LatestReview(req.Context(), userID(req))
+		respond(w, req, map[string]any{"review": out}, err)
+	})
+	r.Get("/cycles/{id}/review", func(w http.ResponseWriter, req *http.Request) {
+		out, err := s.Review(req.Context(), userID(req), chi.URLParam(req, "id"))
+		respond(w, req, map[string]any{"review": out}, err)
 	})
 
 	r.Get("/advice", func(w http.ResponseWriter, req *http.Request) {
@@ -81,7 +123,7 @@ func respond(w http.ResponseWriter, req *http.Request, out any, err error) {
 		httpx.JSON(w, http.StatusOK, out)
 	case errors.As(err, &appErr):
 		httpx.Error(w, appErr.Status, appErr.Code, appErr.Message)
-	case errors.Is(err, cycle.ErrNotFound), errors.Is(err, triage.ErrNotFound):
+	case errors.Is(err, cycle.ErrNotFound), errors.Is(err, dailylog.ErrNotFound), errors.Is(err, triage.ErrNotFound):
 		httpx.Error(w, http.StatusNotFound, "not_found", "Không tìm thấy dữ liệu.")
 	default:
 		httpx.Internal(w, req, err)

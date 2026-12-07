@@ -17,6 +17,7 @@ import (
 
 	"lunapulse/server/internal/modules/advisor"
 	"lunapulse/server/internal/modules/auth"
+	"lunapulse/server/internal/modules/reminder"
 	"lunapulse/server/internal/modules/tracking"
 	"lunapulse/server/internal/platform/config"
 	"lunapulse/server/internal/platform/database"
@@ -52,8 +53,19 @@ func run() error {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, middleware.Timeout(30*time.Second))
 	accounts := auth.NewService(auth.NewRepository(db))
+	reminders := reminder.NewService(reminder.NewRepository(db), reminder.Config{
+		PublicKey:  cfg.VAPIDPublicKey,
+		PrivateKey: cfg.VAPIDPrivateKey,
+		Subject:    cfg.VAPIDSubject,
+		Location:   cfg.Location,
+	})
+	go reminders.Run(ctx)
 
 	r.Route("/api", func(api chi.Router) {
+		// For keep-awake pings and host health checks: no database, so Neon can sleep.
+		api.Get("/live", func(w http.ResponseWriter, req *http.Request) {
+			httpx.JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		})
 		api.Get("/health", func(w http.ResponseWriter, req *http.Request) {
 			if err := db.Ping(req.Context()); err != nil {
 				httpx.Internal(w, req, err)
@@ -67,6 +79,7 @@ func run() error {
 			web.Group(func(private chi.Router) {
 				private.Use(accounts.RequireSession)
 				tracking.Routes(private, service, auth.UserID)
+				reminder.Routes(private, reminders, auth.UserID)
 			})
 		})
 	})

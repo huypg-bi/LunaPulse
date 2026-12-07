@@ -46,7 +46,8 @@ body {
   .btn-primary {
     background: var(--color-coral);
     color: #3d1512;
-    box-shadow: 0 8px 20px -8px rgb(255 138 128 / 0.8), inset 0 -3px 0 rgb(0 0 0 / 0.08);
+    /* Kept short so it does not reach a button stacked 12px below. */
+    box-shadow: 0 4px 10px -6px rgb(255 138 128 / 0.7), inset 0 -3px 0 rgb(0 0 0 / 0.08);
   }
   .btn-soft { background: #fde8ef; color: var(--color-ink); }
   .btn-ghost { background: transparent; color: var(--color-muted); }

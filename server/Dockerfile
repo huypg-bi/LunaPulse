@@ -15,5 +15,5 @@ ENV HOST=0.0.0.0 PORT=8080
 EXPOSE 8080
 # The API applies pending database migrations (embedded in the binary) on start.
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --start-interval=1s --retries=5 \
-  CMD wget -qO /dev/null "http://127.0.0.1:${PORT}/api/health" || exit 1
+  CMD wget -qO /dev/null "http://127.0.0.1:${PORT}/api/live" || exit 1
 CMD ["api"]
